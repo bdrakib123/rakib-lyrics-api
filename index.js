@@ -2,15 +2,16 @@ const express = require("express");
 const { findLyrics } = require("./lyrics");
 const cors = require("cors");
 
-const appApi = express();
-const appFrontend = express();
-const portApi = 8080;
-const portFrontend = 8081;
+const app = express();
+const PORT = process.env.PORT || 8080;
 
-appApi.use(cors());
+app.use(cors());
 
-// Decode + as space in path params (some clients use + instead of %20)
-appApi.use("/v1", function (req, res, next) {
+// Serve frontend
+app.use(express.static("frontend"));
+
+// Decode + as space in path params
+app.use("/v1", (req, res, next) => {
   req.url = req.url.replace(/\+/g, "%20");
   next();
 });
@@ -26,43 +27,49 @@ const GARBAGE = new Set([
   "",
 ]);
 
-appApi.get("/v1/:artist/:title", function (req, res) {
-  const artist = req.params.artist;
-  const title = req.params.title;
+app.get("/v1/:artist/:title", async (req, res) => {
+  const { artist, title } = req.params;
+
   if (!artist || !title) {
-    return res.status(400).send({ error: "Artist or title missing" });
-  }
-  if (GARBAGE.has(artist.toLowerCase()) || GARBAGE.has(title.toLowerCase())) {
-    return res.status(400).send({ error: "Invalid artist or title" });
-  }
-  findLyrics(title, artist)
-    .then((l) => {
-      res.send({ lyrics: l });
-    })
-    .catch((e) => {
-      res.status(404).send({ error: "No lyrics found" });
+    return res.status(400).json({
+      error: "Artist or title missing"
     });
+  }
+
+  if (
+    GARBAGE.has(artist.toLowerCase()) ||
+    GARBAGE.has(title.toLowerCase())
+  ) {
+    return res.status(400).json({
+      error: "Invalid artist or title"
+    });
+  }
+
+  try {
+    const lyrics = await findLyrics(title, artist);
+    res.json({ lyrics });
+  } catch (err) {
+    res.status(404).json({
+      error: "No lyrics found"
+    });
+  }
 });
 
-appApi.get("/suggest/:term", async function (req, res) {
+app.get("/suggest/:term", async (req, res) => {
   try {
     const response = await fetch(
-      "http://api.deezer.com/search?limit=15&q=" +
-        encodeURIComponent(req.params.term),
+      `https://api.deezer.com/search?limit=15&q=${encodeURIComponent(req.params.term)}`
     );
+
     const results = await response.json();
-    res.send(results);
-  } catch (e) {
-    res.status(500).send({ error: "Failed to fetch suggestions" });
+    res.json(results);
+  } catch (err) {
+    res.status(500).json({
+      error: "Failed to fetch suggestions"
+    });
   }
 });
 
-appFrontend.use(express.static("frontend"));
-
-appApi.listen(portApi, function () {
-  console.log("API listening on port " + portApi);
-});
-
-appFrontend.listen(portFrontend, function () {
-  console.log("Frontend listening on port " + portFrontend);
+app.listen(PORT, () => {
+  console.log(`🚀 lyrics.ovh API running on port ${PORT}`);
 });
