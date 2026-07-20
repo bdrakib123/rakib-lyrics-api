@@ -1,13 +1,19 @@
 {
-  "name": "lyrics.ovh",
+  "name": "rakib-lyrics-api",
   "version": "2.0.0",
   "description": "Only the lyrics",
   "main": "index.js",
   "scripts": {
-    "start": "node .",
+    "start": "node index.js",
     "test": "node --test lyrics.test.js"
   },
-  "repository": "git@github.com:NTag/lyrics.ovh.git",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/NTag/lyrics.ovh.git"
+  },
   "author": "Basile Bruneau <basilebruneau@gmail.com>",
   "license": "MIT",
   "dependencies": {
