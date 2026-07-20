@@ -1,7 +1,6 @@
 "use strict";
 
 var apiUrl = "https://api.lyrics.ovh";
-// var apiUrl = "http://localhost:8060";
 
 var searchInput = document.getElementById("search-input");
 var resultsList = document.getElementById("results");
@@ -43,7 +42,7 @@ function fetchSuggestions() {
 
       data.data.forEach(function (item) {
         if (count >= 5) return;
-        var key = item.title + " - " + item.artist.name;
+        var key = item.title + " — " + item.artist.name;
         if (seen.indexOf(key) >= 0) return;
         seen.push(key);
         count++;
@@ -56,6 +55,9 @@ function fetchSuggestions() {
         });
         resultsList.appendChild(li);
       });
+    })
+    .catch(function () {
+      clearResults();
     });
 }
 
@@ -76,14 +78,14 @@ function fetchLyrics(artist, title, display) {
       return res.json();
     })
     .then(function (data) {
-      if (data.error) {
-        lyricsDiv.innerHTML = '<div class="error">No lyrics found.</div>';
+      if (data.error || !data.lyrics) {
+        lyricsDiv.innerHTML = '<div class="error">No lyrics found for this song.</div>';
         return;
       }
 
       var html = '<h2 class="lyrics-title">' + escapeHtml(display) + "</h2>";
       html += '<div class="lyrics-actions">';
-      html += '<button class="copy-btn" id="copy-btn">Copy lyrics</button>';
+      html += '<button class="copy-btn" id="copy-btn">Copy Lyrics</button>';
       html += "</div>";
       html +=
         '<div class="lyrics-text" id="lyrics-text">' +
@@ -96,14 +98,17 @@ function fetchLyrics(artist, title, display) {
         .getElementById("copy-btn")
         .addEventListener("click", function () {
           navigator.clipboard.writeText(data.lyrics).then(function () {
-            document.getElementById("copy-btn").textContent = "Copied!";
+            var btn = document.getElementById("copy-btn");
+            btn.textContent = "Copied! ✓";
+            btn.style.background = "#22c55e";
             setTimeout(function () {
-              document.getElementById("copy-btn").textContent = "Copy lyrics";
+              btn.textContent = "Copy Lyrics";
+              btn.style.background = "";
             }, 2000);
           });
         });
     })
     .catch(function () {
-      lyricsDiv.innerHTML = '<div class="error">Something went wrong.</div>';
+      lyricsDiv.innerHTML = '<div class="error">Something went wrong. Please try again.</div>';
     });
 }
