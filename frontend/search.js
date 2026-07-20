@@ -65,7 +65,7 @@ function fetchLyrics(artist, title, display) {
   clearResults();
   searchInput.value = display;
 
-  lyricsDiv.innerHTML = '<div class="loading">Searching lyrics...</div>';
+  lyricsDiv.innerHTML = '<div class="loading">✦ Scanning Universe for Lyrics... ✦</div>';
 
   fetch(
     apiUrl +
@@ -79,13 +79,13 @@ function fetchLyrics(artist, title, display) {
     })
     .then(function (data) {
       if (data.error || !data.lyrics) {
-        lyricsDiv.innerHTML = '<div class="error">No lyrics found for this song.</div>';
+        lyricsDiv.innerHTML = '<div class="error">No lyrics found in this sector.</div>';
         return;
       }
 
       var html = '<h2 class="lyrics-title">' + escapeHtml(display) + "</h2>";
       html += '<div class="lyrics-actions">';
-      html += '<button class="copy-btn" id="copy-btn">Copy Lyrics</button>';
+      html += '<button class="copy-btn" id="copy-btn">Copy & Share</button>';
       html += "</div>";
       html +=
         '<div class="lyrics-text" id="lyrics-text">' +
@@ -99,16 +99,21 @@ function fetchLyrics(artist, title, display) {
         .addEventListener("click", function () {
           navigator.clipboard.writeText(data.lyrics).then(function () {
             var btn = document.getElementById("copy-btn");
-            btn.textContent = "Copied! ✓";
-            btn.style.background = "#22c55e";
+            btn.textContent = "Copied to Clipboard! ✨";
+            btn.style.borderColor = "#00f2fe";
+            btn.style.background = "#00f2fe";
+            btn.style.color = "#000";
+
             setTimeout(function () {
-              btn.textContent = "Copy Lyrics";
+              btn.textContent = "Copy & Share";
+              btn.style.borderColor = "";
               btn.style.background = "";
+              btn.style.color = "";
             }, 2000);
           });
         });
     })
     .catch(function () {
-      lyricsDiv.innerHTML = '<div class="error">Something went wrong. Please try again.</div>';
+      lyricsDiv.innerHTML = '<div class="error">Signal lost. Please try again.</div>';
     });
 }
