@@ -1,11 +1,17 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="bn">
   <head>
     <meta charset="utf-8" />
-    <title>lyrics.ovh: Only the lyrics</title>
+    <title>lyrics.ovh — Pure & Minimal Lyrics</title>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css" />
     <script
@@ -15,29 +21,45 @@
     ></script>
   </head>
   <body>
+    <div class="glow-orb orb-1"></div>
+    <div class="glow-orb orb-2"></div>
+
     <div class="container">
       <header>
-        <h1><a href="/">lyrics.ovh</a></h1>
-        <p class="tagline">Only the lyrics</p>
+        <div class="logo-wrapper">
+          <h1><a href="/">lyrics<span>.ovh</span></a></h1>
+        </div>
+        <p class="tagline">Only the lyrics • Pure Vibe</p>
       </header>
 
-      <div class="search">
-        <input
-          type="text"
-          autofocus
-          placeholder="Search for a song..."
-          id="search-input"
-          autocomplete="off"
-        />
-        <ul class="results" id="results"></ul>
-      </div>
+      <main class="glass-card">
+        <div class="search">
+          <div class="search-input-wrapper">
+            <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
+              <circle cx="11" cy="11" r="8"></circle>
+              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+            </svg>
+            <input
+              type="text"
+              autofocus
+              placeholder="গান বা শিল্পীর নাম দিয়ে খুঁজুন..."
+              id="search-input"
+              autocomplete="off"
+            />
+          </div>
+          <ul class="results" id="results"></ul>
+        </div>
 
-      <div class="lyrics" id="lyrics"></div>
+        <div class="lyrics" id="lyrics"></div>
+      </main>
     </div>
 
     <footer>
-      <a href="https://github.com/NTag/lyrics.ovh">GitHub</a>
-      <a href="https://github.com/NTag">powered by hoon</a>
+      <p>
+        <a href="https://github.com/NTag/lyrics.ovh" target="_blank">GitHub</a>
+        <span class="dot">•</span>
+        <a href="https://github.com/NTag" target="_blank">Powered by Hoon</a>
+      </p>
     </footer>
 
     <script src="search.js"></script>
