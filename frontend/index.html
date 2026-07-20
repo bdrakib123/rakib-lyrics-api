@@ -2,7 +2,7 @@
 <html lang="bn">
   <head>
     <meta charset="utf-8" />
-    <title>lyrics.ovh — Pure & Minimal Lyrics</title>
+    <title>lyrics.ovh — Pure Lyrics</title>
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, shrink-to-fit=no"
@@ -10,7 +10,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
-      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;700;800&display=swap"
+      href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;800&display=swap"
       rel="stylesheet"
     />
     <link rel="stylesheet" href="style.css" />
@@ -21,46 +21,55 @@
     ></script>
   </head>
   <body>
-    <div class="glow-orb orb-1"></div>
-    <div class="glow-orb orb-2"></div>
+    <div class="space-bg">
+      <div class="stars"></div>
+      <div class="aurora-1"></div>
+      <div class="aurora-2"></div>
+      <div class="aurora-3"></div>
+    </div>
 
     <div class="container">
       <header>
-        <div class="logo-wrapper">
-          <h1><a href="/">lyrics<span>.ovh</span></a></h1>
+        <div class="logo-badge">
+          <svg class="music-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M9 18V5l12-2v13"></path>
+            <circle cx="6" cy="18" r="3"></circle>
+            <circle cx="18" cy="16" r="3"></circle>
+          </svg>
+          <h1>LYRICS</h1>
         </div>
-        <p class="tagline">Only the lyrics • Pure Vibe</p>
+        <p class="tagline">✦ Celestial Music Portal ✦</p>
       </header>
 
-      <main class="glass-card">
+      <main class="cosmic-card">
         <div class="search">
-          <div class="search-input-wrapper">
-            <svg class="search-icon" viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2" fill="none">
-              <circle cx="11" cy="11" r="8"></circle>
-              <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-            </svg>
+          <div class="search-box">
             <input
               type="text"
               autofocus
-              placeholder="গান বা শিল্পীর নাম দিয়ে খুঁজুন..."
+              placeholder="Search for a song, artist, or vibe..."
               id="search-input"
               autocomplete="off"
             />
+            <button class="search-btn" aria-label="Search">
+              <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none">
+                <circle cx="11" cy="11" r="8"></circle>
+                <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+              </svg>
+            </button>
           </div>
           <ul class="results" id="results"></ul>
         </div>
 
         <div class="lyrics" id="lyrics"></div>
       </main>
-    </div>
 
-    <footer>
-      <p>
+      <footer>
         <a href="https://github.com/NTag/lyrics.ovh" target="_blank">GitHub</a>
-        <span class="dot">•</span>
+        <span class="separator">•</span>
         <a href="https://github.com/NTag" target="_blank">Powered by Hoon</a>
-      </p>
-    </footer>
+      </footer>
+    </div>
 
     <script src="search.js"></script>
   </body>
