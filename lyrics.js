@@ -1,4 +1,5 @@
 const cheerio = require("cheerio");
+const Sanscript = require("@indic-transliteration/sanscript");
 
 const USER_AGENT =
   "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36";
@@ -124,6 +125,230 @@ const REJECT_PATTERNS = [
   /paroles introuvables/i,
   /n[ãa]o possui letra/i,
 ];
+
+function toBanglish(text) {
+  if (!text || typeof text !== "string") return text;
+
+  const hasIndic =
+    /[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F]/.test(text);
+
+  if (!hasIndic) return cleanLyrics(text);
+
+  /*
+   * Convert every Indic script separately.
+   *
+   * IAST is used because it preserves phonetic information without
+   * the artificial A / M / N / ~ markers produced by ITRANS/HK.
+   */
+  function transliterateSegment(segment, from) {
+    try {
+      return Sanscript.t(segment, from, "iast");
+    } catch (err) {
+      console.error(
+        `⚠️ ${from} transliteration failed:`,
+        err.message
+      );
+      return segment;
+    }
+  }
+
+  function transliterateMixed(line) {
+    return line
+      .replace(/[\u0900-\u097F]+/g, (part) =>
+        transliterateSegment(part, "devanagari")
+      )
+      .replace(/[\u0980-\u09FF]+/g, (part) =>
+        transliterateSegment(part, "bengali")
+      )
+      .replace(/[\u0A00-\u0A7F]+/g, (part) =>
+        transliterateSegment(part, "gurmukhi")
+      );
+  }
+
+  function naturalize(input) {
+    if (!input) return "";
+
+    let x = input;
+
+    /*
+     * IAST -> ordinary Roman.
+     */
+    const map = {
+      "ā": "aa",
+      "ī": "i",
+      "ū": "u",
+
+      "ṛ": "ri",
+      "ṝ": "ri",
+      "ḷ": "li",
+      "ḹ": "li",
+
+      "ś": "sh",
+      "ṣ": "sh",
+      "ñ": "n",
+      "ṅ": "n",
+      "ṇ": "n",
+
+      "ṭ": "t",
+      "ḍ": "d",
+
+      "ṃ": "n",
+      "ṁ": "n",
+
+      "ḥ": "h",
+
+      "ऽ": "",
+    };
+
+    for (const [from, to] of Object.entries(map)) {
+      x = x.split(from).join(to);
+    }
+
+    /*
+     * Remove any remaining combining marks.
+     */
+    x = x.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+
+    /*
+     * Gurmukhi/Bengali/other stray script characters that may survive
+     * transliteration should never leak into the final API response.
+     */
+    x = x.replace(
+      /[\u0900-\u097F\u0980-\u09FF\u0A00-\u0A7F]/g,
+      ""
+    );
+
+    /*
+     * Generic phonetic cleanup.
+     *
+     * These rules are language-wide patterns, not individual songs.
+     */
+
+    // Nasalized vowel endings.
+    x = x
+      .replace(/aam\b/gi, "aam")
+      .replace(/aaem\b/gi, "aaein")
+      .replace(/aem\b/gi, "aein")
+      .replace(/eṃ\b/gi, "ein")
+      .replace(/aṃ\b/gi, "an");
+
+    // Common Hindi word forms.
+    x = x
+      .replace(/\bkee\b/gi, "ki")
+      .replace(/\bkii\b/gi, "ki")
+      .replace(/\bmeṃ\b/gi, "mein")
+      .replace(/\bmeM\b/gi, "mein")
+      .replace(/\bmein\b/gi, "mein")
+
+      .replace(/\bnahīṃ\b/gi, "nahin")
+      .replace(/\bnahiiṃ\b/gi, "nahin")
+
+      .replace(/\bkyūṃ\b/gi, "kyun")
+      .replace(/\bkyūn\b/gi, "kyun")
+
+      .replace(/\btū\b/gi, "tu")
+      .replace(/\btūm\b/gi, "tum")
+
+      .replace(/\btumase\b/gi, "tumse")
+      .replace(/\bmujhase\b/gi, "mujhse")
+
+      .replace(/\btujhako\b/gi, "tujhko")
+
+      .replace(/\bkisī\b/gi, "kisi")
+      .replace(/\bmerī\b/gi, "meri")
+      .replace(/\bterī\b/gi, "teri")
+      .replace(/\bapnī\b/gi, "apni")
+
+      .replace(/\bzindagī\b/gi, "zindagi")
+      .replace(/\bkahānī\b/gi, "kahani")
+      .replace(/\bcheharā\b/gi, "chehra")
+      .replace(/\brūhānī\b/gi, "roohani")
+
+      .replace(/\bkhudā\b/gi, "khuda")
+      .replace(/\bduā\b/gi, "dua")
+
+      .replace(/\bterā\b/gi, "tera")
+      .replace(/\bmerā\b/gi, "mera")
+      .replace(/\bpyārā\b/gi, "pyaara")
+
+      .replace(/\bchahtā\b/gi, "chahta")
+      .replace(/\bchahtī\b/gi, "chahti")
+
+      .replace(/\bdekhtā\b/gi, "dekhta")
+      .replace(/\bdekhtī\b/gi, "dekhti")
+
+      .replace(/\brahā\b/gi, "raha")
+      .replace(/\brahī\b/gi, "rahi")
+
+      .replace(/\bmilā\b/gi, "mila")
+      .replace(/\bmili\b/gi, "mili");
+
+    /*
+     * Punjabi / Hindi common phonetic forms.
+     */
+    x = x
+      .replace(/\bsajjṇā\b/gi, "sajna")
+      .replace(/\bsajjaṇā\b/gi, "sajna")
+      .replace(/\bmiliā\b/gi, "miliya")
+      .replace(/\byārā\b/gi, "yaara");
+
+    /*
+     * Remove final schwa-like 'a' after consonants in common
+     * Indo-Aryan transliteration.
+     *
+     * This is deliberately conservative; it does NOT blindly remove
+     * every final 'a'.
+     */
+    x = x
+      .replace(/([bcdfghjklmnpqrstvwxyz])a\b/gi, "$1")
+      .replace(/([bcdfghjklmnpqrstvwxyz])aa\b/gi, "$1a");
+
+    /*
+     * Common grammatical endings.
+     */
+    x = x
+      .replace(/\bjaana\b/gi, "jaana")
+      .replace(/\bjaane\b/gi, "jaane")
+      .replace(/\bjaataa\b/gi, "jaata")
+      .replace(/\bjaatii\b/gi, "jaati")
+      .replace(/\brahtaa\b/gi, "rehta")
+      .replace(/\brahtii\b/gi, "rehti");
+
+    /*
+     * Formatting.
+     */
+    x = x
+      .replace(/[|॥]+/g, " ")
+      .replace(/[ \t]+/g, " ")
+      .replace(/\s+([,.!?;:])/g, "$1")
+      .replace(/\(\s+/g, "(")
+      .replace(/\s+\)/g, ")")
+      .trim();
+
+    /*
+     * Natural sentence capitalization.
+     */
+    if (x) {
+      x = x.charAt(0).toUpperCase() + x.slice(1);
+    }
+
+    return x;
+  }
+
+  return text
+    .split("\n")
+    .map((line) => {
+      if (!line.trim()) return "";
+
+      return naturalize(transliterateMixed(line));
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .replace(/ +\n/g, "\n")
+    .replace(/\n +/g, "\n")
+    .trim();
+}
+
 
 function cleanLyrics(text) {
   text = text.trim();
@@ -372,38 +597,258 @@ function fromLyricsMania(title, artistName) {
  * @param {string} artistName
  * @returns {Promise<string>}
  */
-function findLyrics(title, artistName) {
+
+async function romanizeWithLyrica(lyrics) {
+  if (!lyrics || typeof lyrics !== "string") {
+    throw new Error("No lyrics to romanize");
+  }
+
+  const lines = lyrics.split("\n");
+
+  const res = await fetch(
+    "https://wilooper-lyrica.hf.space/lyrics/?translate=true&romanize=true&language=en",
+    {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "User-Agent": USER_AGENT,
+      },
+      body: JSON.stringify({
+        lyrics: lyrics,
+      }),
+      signal: AbortSignal.timeout(10000),
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error(`Lyrica HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+
+  const romanized =
+    data.romanizedLyrics ||
+    data.romanized ||
+    data.lyrics?.romanized ||
+    data.translation?.romanization;
+
+  if (typeof romanized === "string" && romanized.trim()) {
+    return cleanLyrics(romanized);
+  }
+
+  if (Array.isArray(data.lines)) {
+    const result = data.lines
+      .map((line) => {
+        if (typeof line === "string") return line;
+
+        return (
+          line.romanization ||
+          line.romanized ||
+          line.translation ||
+          ""
+        );
+      })
+      .join("\n")
+      .trim();
+
+    if (result) return cleanLyrics(result);
+  }
+
+  throw new Error("Lyrica returned no romanized lyrics");
+}
+
+
+async function romanizeWithUnison(lyrics) {
+  if (!lyrics || typeof lyrics !== "string") {
+    throw new Error("No lyrics to romanize");
+  }
+
+  const lines = lyrics.split("\n");
+
+  if (!lines.some(line => /[^\x00-\x7F]/.test(line))) {
+    return lyrics;
+  }
+
+  const res = await fetch("https://unison.boidu.dev/translate", {
+    method: "POST",
+    headers: {
+      "content-type": "application/json",
+      "user-agent": USER_AGENT,
+    },
+    body: JSON.stringify({
+      lines,
+      to: "en",
+    }),
+    signal: AbortSignal.timeout(15000),
+  });
+
+  if (!res.ok) {
+    throw new Error(`Unison HTTP ${res.status}`);
+  }
+
+  const data = await res.json();
+
+  if (!Array.isArray(data.lines)) {
+    throw new Error("Invalid Unison response");
+  }
+
+  const romanized = data.lines.map((item, index) => {
+    if (!item) return lines[index] || "";
+
+    // Already Latin / no romanization needed
+    if (
+      item.needsTranslation === false ||
+      !item.romanization
+    ) {
+      return lines[index] || "";
+    }
+
+    return item.romanization;
+  });
+
+  const result = romanized.join("\n").trim();
+
+  if (!result) {
+    throw new Error("Unison returned empty romanization");
+  }
+
+  return cleanLyrics(result);
+}
+
+async function fromLRCLIB(title, artistName) {
+  const query = encodeURIComponent(`${title} ${artistName}`);
+
+  const res = await fetch(
+    `https://lrclib.net/api/search?q=${query}`,
+    {
+      headers: {
+        "User-Agent":
+          "rakib-lyrics-api/2.0.0 (https://github.com/NTag/lyrics.ovh)"
+      },
+      signal: AbortSignal.timeout(FETCH_TIMEOUT),
+    }
+  );
+
+  if (!res.ok) {
+    throw new Error(`LRCLIB HTTP ${res.status}`);
+  }
+
+  const results = await res.json();
+
+  if (!Array.isArray(results) || results.length === 0) {
+    throw new Error("No LRCLIB results");
+  }
+
+  const normalizeArtist = (s) =>
+    deburr(String(s || ""))
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, "");
+
+  const requestedArtist = normalizeArtist(artistName);
+
+  const matches = results.filter((item) => {
+    const foundTitle = item.trackName || item.name || "";
+    const foundArtist = item.artistName || "";
+
+    if (!titleMatches(title, foundTitle)) return false;
+
+    const a = requestedArtist;
+    const b = normalizeArtist(foundArtist);
+
+    return (
+      a === b ||
+      a.includes(b) ||
+      b.includes(a)
+    );
+  });
+
+  if (matches.length === 0) {
+    throw new Error("No matching LRCLIB result");
+  }
+
+  const item = matches.find(
+    (x) => x.plainLyrics && x.plainLyrics.trim().length >= 20
+  ) || matches.find(
+    (x) => x.syncedLyrics && x.syncedLyrics.trim().length >= 20
+  );
+
+  if (!item) {
+    throw new Error("LRCLIB result has no lyrics");
+  }
+
+  if (item.plainLyrics && item.plainLyrics.trim().length >= 20) {
+    return cleanLyrics(item.plainLyrics);
+  }
+
+  const lyrics = item.syncedLyrics
+    .replace(/\[\d{1,3}:\d{2}(?:\.\d{1,3})?\]\s*/g, "")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
+
+  return cleanLyrics(lyrics);
+}
+
+async function findLyrics(title, artistName) {
   const key = artistName.toLowerCase() + "\n" + title.toLowerCase();
   const cached = cacheGet(key);
-  if (cached) return Promise.resolve(cached);
 
-  const promises = [
-    fromGenius(title, artistName),
-    fromAZLyrics(title, artistName),
-    fromParolesNet(title, artistName),
-    fromLyricsMania(title, artistName),
-    fromLetras(title, artistName),
-    fromLyricsCom(title, artistName),
-  ];
+  if (cached) return cached;
 
-  // If title has parentheses/brackets, also try without them
-  if (/\(.*\)/.test(title) || /\[.*\]/.test(title)) {
-    const cleanTitle = title.replace(/\(.*\)/g, "").replace(/\[.*\]/g, "").trim();
-    promises.push(findLyrics(cleanTitle, artistName));
+  const artistVariants = new Set([
+    artistName.trim(),
+
+    // Primary artist
+    artistName
+      .split(/\s*(?:feat\.?|ft\.?|featuring|&|\/|,|;)\s*/i)[0]
+      .trim(),
+
+    // Collaboration variants
+    artistName.replace(/\s*&\s*/g, " feat. ").trim(),
+    artistName.replace(/\s+feat\.?\s+/gi, " & ").trim(),
+    artistName.replace(/\s+ft\.?\s+/gi, " & ").trim(),
+  ]);
+
+  const sources = [];
+
+  for (const artist of artistVariants) {
+    if (!artist || artist.length < 2) continue;
+
+    sources.push(
+      ["LRCLIB", () => fromLRCLIB(title, artist)],
+      ["Genius", () => fromGenius(title, artist)],
+      ["AZLyrics", () => fromAZLyrics(title, artist)],
+      ["Paroles.net", () => fromParolesNet(title, artist)],
+      ["LyricsMania", () => fromLyricsMania(title, artist)],
+      ["Letras", () => fromLetras(title, artist)],
+      ["Lyrics.com", () => fromLyricsCom(title, artist)]
+    );
   }
 
-  // If artist contains separators (feat., &, /), try with just the primary artist
-  const primaryArtist = artistName
-    .split(/\s*(?:feat\.?|ft\.?|featuring|&|\/|,|;)\s*/i)[0]
-    .trim();
-  if (primaryArtist && primaryArtist.length > 1 && primaryArtist !== artistName) {
-    promises.push(findLyrics(title, primaryArtist));
+  for (const [name, fn] of sources) {
+    try {
+      const lyrics = await fn();
+
+      // Convert Hindi / Bangla / Punjabi lyrics to Roman script
+      const romanizedLyrics = toBanglish(lyrics);
+
+      console.log(
+        "✅ " + name + " worked: " + artistName + " - " + title
+      );
+
+      cacheSet(key, romanizedLyrics);
+      return romanizedLyrics;
+
+    } catch (err) {
+      console.log(
+        "❌ " + name + " failed: " + artistName + " - " + title +
+        " -> " + err.message
+      );
+    }
   }
 
-  return Promise.any(promises).then((lyrics) => {
-    cacheSet(key, lyrics);
-    return lyrics;
-  });
+  throw new Error(
+    "No lyrics found for " + artistName + " - " + title
+  );
 }
 
 module.exports = { findLyrics };
