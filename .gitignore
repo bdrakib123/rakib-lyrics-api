@@ -1,2 +1,12 @@
 node_modules
 docker-compose.prod.yml
+# Historical source snapshots are kept in git history, not as live files
+lyrics.js.backup*
+lyrics.js.before-*
+backup/
+backups/
+*.bak
+*.backup
+*.old
+*.orig
+*~
